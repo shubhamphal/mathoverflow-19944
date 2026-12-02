@@ -2615,6 +2615,7 @@ private lemma opposite_bary_neg {s t : Tetrahedron} {v : Fin 4 → Point} {u : P
   have _ := hinj_t; linarith
 
 open Classical in
+set_option maxHeartbeats 800000 in
 /-- Proper intersection forces every 3-element face to belong to at most two facets. -/
 private lemma face_deg_le_two {facets : Finset Tetrahedron}
     (h1 : ∀ s ∈ facets, s.card = 4 ∧ AffineIndependent ℝ (fun x : s => x.val))

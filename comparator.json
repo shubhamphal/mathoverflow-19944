@@ -1,0 +1,15 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow19944.mathoverflow_19944",
+    "Mathoverflow19944.mathoverflow_19944_strong",
+    "Mathoverflow19944.not_isShellable_of_no_free_facet"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

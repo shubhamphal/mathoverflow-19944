@@ -1,0 +1,404 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array}
+\usepackage[expansion=false]{microtype}
+\usepackage{booktabs}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\leandus}{\textunderscore\allowbreak}
+\newcommand{\leandecl}[2]{{\let\_\leandus\texttt{#1}} (line~#2)}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\cE}{\mathcal{E}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cT}{\mathcal{T}}
+\newcommand{\cU}{\mathcal{U}}
+\newcommand{\fS}{\mathfrak{S}}
+\newcommand{\conv}{\mathrm{conv}}
+\newcommand{\sgn}{\mathrm{sgn}}
+\newcommand{\Verts}{\mathrm{Vert}}
+\newcommand{\lk}{\mathrm{lk}}
+\newcommand{\spn}{\mathrm{span}}
+\newcommand{\vol}{\mathrm{vol}}
+\newcommand{\lcm}{\mathrm{lcm}}
+\newcommand{\id}{\mathrm{id}}
+
+\title[A Rotationally Invariant Unshellable Tetrahedron]{A Rotationally Invariant Unshellable Triangulation\\of a Regular Tetrahedron}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+\date{December 2026}
+
+\subjclass[2020]{Primary 52B22, 57Q15; Secondary 05E45, 52B10, 52B15}
+\keywords{Unshellable triangulation, Rudin's ball, regular tetrahedron, tetrahedral rotation group, strong non-shellability, bistellar flip, vertex link, Lean~4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+Answering a 2010 question of X.M.~Du (MathOverflow Question~19944), we construct an explicit geometric triangulation $\cT$ of a regular tetrahedron $\Delta^3$ that is invariant under the full orientation-preserving tetrahedral rotation group $T_{12} \cong A_4$ and is not shellable. The triangulation $\cT$ consists of $116$ nondegenerate tetrahedra on $27$ rational vertices with common denominator~$24$, arranged into five $A_4$-orbits of vertices and eleven $A_4$-orbits of facets ($9$ free orbits of size~$12$ and $2$ orbits of size~$4$), with $f$-vector $(27, 166, 256, 116)$ and boundary $f$-vector $(26, 72, 48)$. Every facet meets $\partial \Delta^3$ in at most one triangular face ($48$ facets with one boundary face and $68$ with none), and for each boundary-bearing facet the opposite vertex also lies in $\partial \Delta^3$, so $\cT$ has no free boundary facet and is strongly non-shellable. To establish both geometric validity and non-shellability from first principles, we prove a purely combinatorial strong non-shellability criterion for finite $3$-dimensional simplicial complexes with triangle degrees at most~$2$---tracking the mod-$2$ boundary as a dual-connected vertex-link-cycle $2$-sphere across all bistellar shelling steps---together with a measure-free one-sided hyperplane-separation and generic ray-shooting covering criterion on~$\Delta^3$. The entire proof is formalized and verified in Lean~4 over Mathlib using only standard axioms and exact kernel reduction.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{Historical context and Du's question}
+A pure $d$-dimensional finite simplicial complex with facets $F_1, \dots, F_m$ is \emph{shellable} if its facets can be ordered so that for every $2 \le j \le m$ the attachment $F_j \cap \bigcup_{i=1}^{j-1} F_i$ is a nonempty union of $(d - 1)$-dimensional faces of~$F_j$. Every triangulation of a $2$-simplex is shellable (Sanderson~\cite{Sanderson1957}) and the boundary complex of every convex polytope is shellable (Bruggesser and Mani~\cite{BruggesserMani1971}), yet in~1958 Mary Ellen Rudin~\cite{Rudin1958} proved that a $3$-dimensional tetrahedron admits an unshellable geometric triangulation on $14$ boundary vertices and $41$ tetrahedra; see Bing~\cite{Bing1964}, Ziegler~\cite[Ch.~8]{Ziegler1995}, \cite{Ziegler1998}, Hachimori and Ziegler~\cite{HachimoriZiegler2000}, and De~Loera, Rambau, and Santos~\cite[Ch.~3]{DeLoeraRambauSantos2010} for expositions and obstructions in dimension~$3$, Lickorish~\cite{Lickorish1991} for unshellable $3$-spheres, Lutz~\cite{Lutz2004EGM,Lutz2004SIAM} for small non-shellable and non-constructible $3$-balls, and Benedetti and Ziegler~\cite{BenedettiZiegler2011} for local constructibility.
+
+Rudin's triangulation is organized around a distinguished pair of opposite edges of the tetrahedron and is invariant under an improper cyclic (rotoreflection) group of order~$4$ cyclically permuting the corners, whose rotational subgroup has order~$2$; it is therefore incompatible with the $3$-fold rotational symmetries of a regular tetrahedron. Similarly, the vertex-minimal non-shellable $3$-ball $B_{3,9,18}$ of Lutz~\cite{Lutz2004EGM} ($9$ vertices, $18$ facets, cited by J.~Malkevitch in the comments on~\cite{Du2010}) carries only a $C_2$ involution. On March~31, 2010 (edited April~1, 2010, adding a reference to Bing~\cite{Bing1964}), X.M.~Du~\cite{Du2010} asked on MathOverflow whether a regular tetrahedron admits an unshellable geometric triangulation invariant under its tetrahedral rotation group $T_{12} \cong A_4$.
+
+Geometrically, by the tilted-prism mechanism of Rudin~\cite{Rudin1958} and Bing~\cite{Bing1964}, no facet can be removed last in a shelling if every facet either is purely interior or meets $\partial \Delta^3$ in a single triangle whose opposite apex also lies on $\partial \Delta^3$ (deleting it would pinch the remaining ball at that apex). Enforcing this equivariantly under $T_{12} \cong A_4$ requires twisting all four faces of $\Delta^3$ with coherent $3$-fold chirality around every corner, avoiding collisions across all six edges, and filling the resulting non-convex interior cavity $A_4$-equivariantly without overlap.
+
+\subsection{Main results}
+Realize the regular tetrahedron as the standard $3$-simplex
+\[
+  \Delta^3 = \Bigl\{x = (x_0, x_1, x_2, x_3) \in \R^4 : x_i \ge 0 \text{ for } 0 \le i \le 3,\;
+    \sum_{i=0}^3 x_i = 1\Bigr\}
+\]
+inside the affine hyperplane $H_1 = \{x \in \R^4 : \sum_{i=0}^3 x_i = 1\}$ (\leandecl{Point}{68}). The alternating group $A_4 = \{g \in \fS_4 : \sgn(g) = +1\}$ of order~$12$ acts on $\Delta^3$ as its full orientation-preserving rotational symmetry group $T_{12}$ via $(g \cdot x)_i := x_{g^{-1}(i)}$ ($0 \le i \le 3$).
+
+A finite collection $\cT$ of finite subsets of $\R^4$ (\leandecl{Tetrahedron}{71}) is a \emph{(geometric) triangulation} of $\Delta^3$ (\leandecl{IsTriangulation}{75}) if: (i)~every $s \in \cT$ has $|s| = 4$ and is affinely independent over~$\R$; (ii)~$\conv(s) \cap \conv(t) = \conv(s \cap t)$ for all $s, t \in \cT$; and (iii)~$\bigcup_{s \in \cT} \conv(s) = \Delta^3$. A finite collection $\cT$ with $m = |\cT|$ is \emph{shellable} (\leandecl{IsShellable}{84}) if there exists a bijection $e : \{0, \dots, m - 1\} \to \cT$ such that for all $0 \le i < j < m$ there is $0 \le k < j$ with $e(i) \cap e(j) \subseteq e(k) \cap e(j)$ and $|e(k) \cap e(j)| = 3$. For any finite family $\cU$ of finite subsets of a vertex set $V$, write $\cF_3(s) := \{F \subseteq s : |F| = 3\}$ (\leandecl{faces3}{92}) and define the \emph{single-incidence (mod-$2$) boundary} (\leandecl{mod2Boundary}{97}) by
+\[
+  \partial_2 \cU := \Bigl\{F \in \bigcup_{s \in \cU} \cF_3(s) :
+    \bigl|\{s \in \cU : F \subseteq s\}\bigr| = 1\Bigr\}
+\]
+(which coincides with the $\Z/2$-chain boundary whenever every $3$-element set lies in at most two members of~$\cU$). Say that $\cT$ has \emph{no free facet} if every $s \in \cT$ contains at most one $F \in \partial_2 \cT$ and, whenever $F \in \partial_2 \cT$ satisfies $F \subseteq s$, every $p \in s \setminus F$ lies in some $T \in \partial_2 \cT$ with $T \ne F$.
+
+\begin{theorem}[$A_4$-invariant strongly non-shellable triangulation of $\Delta^3$; \leandecl{mathoverflow\_19944\_strong}{4924}]\label{thm:strong}
+There exists an explicit finite geometric triangulation $\cT$ of $\Delta^3$ such that:
+\begin{enumerate}
+\item $|\cT| = 116$ and $\bigl|\bigcup_{s \in \cT} s\bigr| = 27$ (with all vertices in $\frac{1}{24}\Z^4 \cap \Delta^3$);
+\item $\cT$ is $A_4$-invariant: $g \cdot s \in \cT$ for every $g \in \fS_4$ with $\sgn(g) = +1$ and every $s \in \cT$;
+\item $\cT$ has no free facet: $|\{F \in \partial_2 \cT : F \subseteq s\}| \le 1$ for all $s \in \cT$, and for all $s \in \cT$, $F \in \partial_2 \cT$ with $F \subseteq s$, and $p \in s \setminus F$, there exists $T \in \partial_2 \cT$ with $T \ne F$ and $p \in T$;
+\item $\cT$ is not shellable.
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}[Affirmative resolution of MathOverflow Question~19944; \leandecl{mathoverflow\_19944}{4943}]\label{cor:mo19944}
+There exists a finite $A_4$-invariant geometric triangulation $\cT$ of $\Delta^3$ that is not shellable.
+\end{corollary}
+
+Theorem~\ref{thm:strong}(4) is deduced from Theorem~\ref{thm:strong}(3) via a purely combinatorial criterion over an arbitrary vertex set $V$, requiring no coordinates, homology, or Euclidean topology.
+
+\begin{theorem}[Combinatorial strong non-shellability criterion; \leandecl{not\_isShellable\_of\_no\_free\_facet}{2222}]\label{thm:comb}
+Let $\cT$ be a finite family of $4$-element subsets of a set $V$ such that:
+\begin{enumerate}
+\item every $3$-element subset $F \subseteq V$ is contained in at most two members of $\cT$;
+\item $\partial_2 \cT$ is nonempty;
+\item $|\{F \in \partial_2 \cT : F \subseteq s\}| \le 1$ for every $s \in \cT$;
+\item for every $s \in \cT$, every $F \in \partial_2 \cT$ with $F \subseteq s$, and every $p \in s \setminus F$, there exists $T \in \partial_2 \cT$ with $T \ne F$ and $p \in T$.
+\end{enumerate}
+Then $\cT$ is not shellable.
+\end{theorem}
+
+\subsection{Proof outline}
+In Section~\ref{sec:comb} we prove Theorem~\ref{thm:comb} by maintaining the prefix boundary $B_r = \partial_2 \{e(0), \dots, e(r)\}$ as a finite dual-connected $3$-uniform hypergraph whose every vertex link is a single simple cycle (\leandecl{IsLinkCycle}{131}, \leandecl{IsTriSphere}{591}). This lightweight graph-theoretic invariant is closed under $1$-to-$3$, $2$-to-$2$, and $3$-to-$1$ shelling transitions and rules out all attachments $|A| \in \{1, 2, 3, 4\}$ at the final step $r = m - 1$ without PL-manifold machinery or Euler characteristics (cf.\ Ziegler~\cite[Lemma~8.10]{Ziegler1995}). Section~\ref{sec:geom} establishes a measure-free geometric triangulation criterion on $\Delta^3$ combining one-sided linear separators, opposite-side face-degree bounds, and generic ray-shooting from an anchor centroid across twinned interior faces. Section~\ref{sec:witness} constructs the $27$-vertex, $116$-facet $A_4$-invariant witness $\cT$ (\leandecl{symFacets}{3826}) in three concentric layers---a $48$-facet tilted boundary layer, a $40$-facet interior chiral collar, and a $28$-facet central barycenter cone---and verifies all hypotheses of Sections~\ref{sec:comb}--\ref{sec:geom}. Section~\ref{sec:remarks} records the open chiral parameter family, open problems (notably full achiral $T_d \cong \fS_4$ symmetry and vertex minimality), and the Lean~4 verification.
+
+\section{Combinatorial Strong Non-Shellability via Vertex-Link Cycles}\label{sec:comb}
+
+Fix a set $V$ and write $\binom{V}{k}$ for the family of $k$-element subsets of~$V$. For any finite set $H$ of finite subsets of $V$, write $\Verts(H) := \bigcup_{h \in H} h$ (\leandecl{vertsOf}{121}).
+
+\subsection{Link cycles and local surgeries}
+
+\begin{definition}[Link cycle; \leandecl{IsLinkCycle}{131}]\label{def:link-cycle}
+A finite edge set $E \subseteq \binom{V}{2}$ is a \emph{link cycle} if: (1)~$E \ne \varnothing$; (2)~every $v \in \Verts(E)$ has degree $|\{e \in E : v \in e\}| = 2$; and (3)~every nonempty subset $S \subseteq \Verts(E)$ closed under $E$-adjacency ($u \in S$ and $\{u, w\} \in E$ imply $w \in S$) equals $\Verts(E)$.
+\end{definition}
+
+For pairwise distinct $a, b, c \in V$, the triangle $\Delta_1(a, b, c) := \{\{a, b\}, \{a, c\}, \{b, c\}\}$ (\leandecl{triEdges}{151}) is a link cycle with vertex set $\{a, b, c\}$ (\leandecl{isLinkCycle\_triEdges}{160}).
+
+\begin{lemma}[Rigidity and surgeries on link cycles]\label{lem:link}
+Let $E \subseteq \binom{V}{2}$ be a link cycle.
+\begin{enumerate}
+\item \emph{Triangle saturation} (\leandecl{IsLinkCycle.eq\_triEdges\_of\_subset}{217}): If $a, b, c \in V$ are pairwise distinct and $\Delta_1(a, b, c) \subseteq E$, then $E = \Delta_1(a, b, c)$.
+\item \emph{Edge subdivision} (\leandecl{IsLinkCycle.subdivide}{246}): If $\{y, z\} \in E$ ($y \ne z$) and $d \notin \Verts(E)$, then $E' := (E \setminus \{\{y, z\}\}) \cup \{\{y, d\}, \{z, d\}\}$ is a link cycle with $\Verts(E') = \Verts(E) \cup \{d\}$.
+\item \emph{Degree-$2$ smoothing} (\leandecl{IsLinkCycle.smooth}{393}): If $y, z, d \in V$ are pairwise distinct with $\{y, d\}, \{z, d\} \in E$ and $\{y, z\} \notin E$, then $E'' := (E \setminus \{\{y, d\}, \{z, d\}\}) \cup \{\{y, z\}\}$ is a link cycle with $\Verts(E'') = \Verts(E) \setminus \{d\}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Each $u \in S := \{a, b, c\}$ already belongs to two distinct edges of $\Delta_1(a, b, c) \subseteq E$ and has degree~$2$ in~$E$, so $S$ is nonempty and $E$-closed; thus $\Verts(E) = \{a, b, c\}$ and $E = \Delta_1(a, b, c)$.
+
+(2) Since $y, z \in \Verts(E)$ and $d \notin \Verts(E)$, we have $y \ne d$, $z \ne d$, $\{y, d\}, \{z, d\} \notin E$, $E' \subseteq \binom{V}{2}$ nonempty, and $\Verts(E') = \Verts(E) \cup \{d\}$. Degrees outside $\{y, z, d\}$ are unchanged, $d$ has incident edges $\{y, d\}$ and $\{z, d\}$, and at $y$ (symmetrically $z$) deleting $\{y, z\}$ and adding $\{y, d\}$ preserves degree~$2$. Given a nonempty $E'$-closed set $S \subseteq \Verts(E')$, we have $y \in S$ whenever $d \in S$, so $S_0 := S \cap \Verts(E)$ is nonempty; $S_0$ is also $E$-closed (if $y \in S_0$, then $d \in S$ via $\{y, d\} \in E'$ and $z \in S_0$ via $\{z, d\} \in E'$, and symmetrically), whence $S_0 = \Verts(E)$, $y \in S$, $d \in S$, and $S = \Verts(E')$.
+
+(3) Since $d$ has degree~$2$ in $E$, its only incident edges in $E$ are $\{y, d\}$ and $\{z, d\}$; hence $d \notin \Verts(E'')$, $\Verts(E'') = \Verts(E) \setminus \{d\}$ (as $\{y, z\} \in E''$ covers $y, z$ and all other vertices retain their $E$-edges), and $E'' \subseteq \binom{V}{2}$ is nonempty. Degrees outside $\{y, z, d\}$ are unchanged, and at $y$ (symmetrically $z$) replacing $\{y, d\} \in E$ by $\{y, z\} \notin E$ preserves degree~$2$. If $\varnothing \ne S \subseteq \Verts(E'')$ is $E''$-closed, then $y \in S \iff z \in S$ (via $\{y, z\} \in E''$), so setting $S^+ := S \cup \{d\}$ if $y \in S$ and $S^+ := S$ otherwise defines a nonempty $E$-closed subset of $\Verts(E)$; thus $S^+ = \Verts(E)$ and $S = S^+ \setminus \{d\} = \Verts(E'')$.
+\end{proof}
+
+\subsection{Combinatorial \texorpdfstring{$2$}{2}-spheres and bistellar transitions}
+For finite $B \subseteq \binom{V}{3}$ and $x \in V$, define the \emph{vertex link} $\lk_B(x) := \{F \setminus \{x\} : F \in B,\; x \in F\} \subseteq \binom{V}{2}$ (\leandecl{vlink}{575}), so $e \in \lk_B(x)$ if and only if $|e| = 2$, $x \notin e$, and $e \cup \{x\} \in B$ (\leandecl{mem\_vlink}{578}).
+
+\begin{definition}[Combinatorial $2$-sphere; \leandecl{IsTriSphere}{591}]\label{def:sphere}
+A finite set $B \subseteq \binom{V}{3}$ is a \emph{combinatorial $2$-sphere} if: (1)~$B \ne \varnothing$; (2)~$\lk_B(x)$ is a link cycle for every $x \in \Verts(B)$; and (3)~$B$ is ridge-connected: every nonempty $S \subseteq B$ such that $F \in S$, $G \in B$, and $|F \cap G| = 2$ imply $G \in S$ satisfies $S = B$.
+\end{definition}
+
+By~(2), whenever $\{u, v, w\} \in B$, the degree-$2$ property of $v$ in $\lk_B(u)$ produces a unique $w' \notin \{u, v, w\}$ with $\{u, v, w'\} \in B$, and these are the only two faces of $B$ containing $\{u, v\}$ (\leandecl{IsTriSphere.exists\_other\_face}{600}, \leandecl{IsTriSphere.edge\_unique\_two}{629}). For any $s \in \binom{V}{4}$, $\cF_3(s)$ is a combinatorial $2$-sphere (\leandecl{isTriSphere\_faces3}{763}).
+
+\begin{proposition}[Bistellar invariance and tetrahedral rigidity]\label{prop:bistellar}
+Let $B \subseteq \binom{V}{3}$ be a combinatorial $2$-sphere and let $a, b, c, d \in V$ be pairwise distinct.
+\begin{enumerate}
+\item \emph{$1$-to-$3$ move} (\leandecl{IsTriSphere.step\_one}{862}): If $\{a, b, c\} \in B$ and $d \notin \Verts(B)$, then $B' := (B \setminus \{\{a, b, c\}\}) \cup \{\{a, b, d\}, \{a, c, d\}, \{b, c, d\}\}$ is a combinatorial $2$-sphere.
+\item \emph{$2$-to-$2$ move} (\leandecl{IsTriSphere.step\_two}{1153}): If $\{a, b, c\}, \{a, b, d\} \in B$ and no $G \in B$ contains $\{c, d\}$, then $B' := (B \setminus \{\{a, b, c\}, \{a, b, d\}\}) \cup \{\{a, c, d\}, \{b, c, d\}\}$ is a combinatorial $2$-sphere.
+\item \emph{$3$-to-$1$ move} (\leandecl{IsTriSphere.apex\_faces\_only}{1509}, \leandecl{IsTriSphere.step\_three}{1537}): If $\{a, b, d\}, \{a, c, d\}, \{b, c, d\} \in B$ and $\{a, b, c\} \notin B$, then those three triangles are the only members of $B$ containing~$d$, and $B' := (B \setminus \{\{a, b, d\}, \{a, c, d\}, \{b, c, d\}\}) \cup \{\{a, b, c\}\}$ is a combinatorial $2$-sphere.
+\item \emph{Tetrahedral saturation} (\leandecl{IsTriSphere.eq\_faces3\_of\_subset}{1780}): If $t \in \binom{V}{4}$ satisfies $\cF_3(t) \subseteq B$, then $B = \cF_3(t)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Here $\Verts(B') = \Verts(B) \cup \{d\}$, $\lk_{B'}(d) = \Delta_1(a, b, c)$, $\lk_{B'}(x)$ for $\{a, b, c\} = \{x, y, z\}$ is obtained from $\lk_B(x)$ by subdividing $\{y, z\}$ with $d \notin \Verts(\lk_B(x))$ (a link cycle by Lemma~\ref{lem:link}(2)), and $\lk_{B'}(x) = \lk_B(x)$ for $x \notin \{a, b, c, d\}$. For ridge-connectivity, let $\varnothing \ne S \subseteq B'$ be ridge-closed, and set $N := \{\{a, b, d\}, \{a, c, d\}, \{b, c, d\}\}$ and $B_0 := B \setminus \{\{a, b, c\}\}$. If $S \cap N \ne \varnothing$ then $N \subseteq S$. Choose $w \notin \{a, b, c\}$ with $\{a, b, w\} \in B$; then $w \ne d$, $\{a, b, w\} \in B_0$, and $|\{a, b, w\} \cap \{a, b, d\}| = 2$. Every $G \in B_0$ sharing an edge with $\{a, b, c\}$ shares that same edge with a member of~$N$, so defining $T := (S \cap B_0) \cup \{\{a, b, c\}\}$ when $N \subseteq S$ and $T := S \cap B_0$ otherwise yields a nonempty ridge-closed subset of $B$; thus $T = B$, $\{a, b, w\} \in S$, $N \subseteq S$, and $S = B'$.
+
+(2) Since $\{c, d\}$ lies in no face of $B$, we have $\{a, c, d\}, \{b, c, d\} \notin B$. For $\{a, b\} = \{x, y\}$, $\lk_{B'}(x)$ smooths $y$ between $c$ and $d$ in $\lk_B(x)$ (Lemma~\ref{lem:link}(3)); for $\{c, d\} = \{x, z\}$, $\lk_{B'}(x)$ subdivides $\{a, b\}$ by $z \notin \Verts(\lk_B(x))$ (Lemma~\ref{lem:link}(2)); for $x \notin \{a, b, c, d\}$, $\lk_{B'}(x) = \lk_B(x)$. Let $B_0 := B \setminus \{\{a, b, c\}, \{a, b, d\}\}$ and let $\varnothing \ne S \subseteq B'$ be ridge-closed. The new faces $\{a, c, d\}$ and $\{b, c, d\}$ share $\{c, d\}$, so one lies in $S$ if and only if both do. By ridge degree~$2$, no $G \in B_0$ contains $\{a, b\}$ or $\{c, d\}$, so any $G \in B_0$ sharing an edge with $\{a, b, c\}$ or $\{a, b, d\}$ contains one of $\{a, c\}, \{b, c\}, \{a, d\}, \{b, d\}$ and thus shares an edge with $\{a, c, d\}$ or $\{b, c, d\}$. Picking $w \notin \{a, b, c\}$ with $\{a, c, w\} \in B$ gives $w \ne d$ and $\{a, c, w\} \in B_0$; pulling $S$ back to $T \subseteq B$ as in~(1) yields $T = B$, $\{a, c, w\} \in S$, $\{a, c, d\}, \{b, c, d\} \in S$, and $S = B'$.
+
+(3) Since $\Delta_1(a, b, c) \subseteq \lk_B(d)$, Lemma~\ref{lem:link}(1) gives $\lk_B(d) = \Delta_1(a, b, c)$, so no other face of $B$ contains~$d$ and $d \notin \Verts(B')$. For $\{a, b, c\} = \{x, y, z\}$, $\lk_{B'}(x)$ smooths $d$ between $y$ and $z$ in $\lk_B(x)$ (Lemma~\ref{lem:link}(3), since $\{a, b, c\} \notin B$); outside $\{a, b, c\}$, $\lk_{B'}(x) = \lk_B(x)$. Letting $B_0 := B \setminus \{\{a, b, d\}, \{a, c, d\}, \{b, c, d\}\}$, every $G \in B_0$ avoids $d$, so sharing an edge with a removed face implies sharing an edge with $\{a, b, c\}$; picking $w \notin \{a, b, d\}$ with $\{a, b, w\} \in B$ gives $w \ne c$ and $\{a, b, w\} \in B_0$, and pulling any nonempty ridge-closed $S \subseteq B'$ back to $B$ gives $S = B'$.
+
+(4) Each edge $\{u, v\}$ of any $F \in \cF_3(t)$ already lies in two faces of $\cF_3(t) \subseteq B$, so by ridge degree~$2$ no $G \in B \setminus \cF_3(t)$ satisfies $|F \cap G| = 2$. Thus $\cF_3(t)$ is nonempty and ridge-closed in $B$, giving $B = \cF_3(t)$.
+\end{proof}
+
+\subsection{Shelling prefixes and proof of Theorem~\ref{thm:comb}}
+
+\begin{lemma}[Mod-$2$ boundary update; \leandecl{mod2Boundary\_insert}{1828}]\label{lem:bdry-update}
+Let $\cT \subseteq \binom{V}{4}$ satisfy $|\{s \in \cT : F \subseteq s\}| \le 2$ for every $F \in \binom{V}{3}$. For $\cU \subseteq \cT$ and $t \in \cT \setminus \cU$, put $A := \{F \in \cF_3(t) : \exists s \in \cU,\; F \subseteq s\}$. Then $A = (\partial_2 \cU) \cap \cF_3(t)$ and
+\[
+  \partial_2(\cU \cup \{t\}) = (\partial_2 \cU \setminus A) \cup (\cF_3(t) \setminus A).
+\]
+\end{lemma}
+
+\begin{proof}
+Membership in $\partial_2$ is unchanged for $F \notin \cF_3(t)$ (\leandecl{mem\_mod2Boundary}{109}). For $F \in \cF_3(t)$, set $\cU_F := \{s \in \cU : F \subseteq s\}$; since $t \in \cT \setminus \cU$ also contains $F$, we have $|\cU_F| \le 1$. Thus $F \in A \iff |\cU_F| = 1 \iff F \in \partial_2 \cU$, and $|\{s \in \cU \cup \{t\} : F \subseteq s\}| = |\cU_F| + 1$ equals $1$ when $F \notin A$ and $2$ when $F \in A$.
+\end{proof}
+
+\begin{lemma}[Shelling-prefix invariant; \leandecl{isTriSphere\_shellPrefix}{1918}]\label{lem:prefix}
+Let $\cT \subseteq \binom{V}{4}$ satisfy hypotheses~(1) and~(2) of Theorem~\ref{thm:comb}, and let $e : \{0, \dots, m - 1\} \to \cT$ be a shelling ($m = |\cT| \ge 1$). For every $r \in \N$ with $r + 1 < m$, the boundary $\partial_2 \cU_r$ of the prefix $\cU_r := \{e(i) : 0 \le i \le r\}$ (\leandecl{shellPrefix}{1884}) is a combinatorial $2$-sphere.
+\end{lemma}
+
+\begin{proof}
+Induct on $r$. At $r = 0$, $\partial_2 \cU_0 = \cF_3(e(0))$ is a combinatorial $2$-sphere. For the step from $r$ to $r + 1$ (assuming $r + 2 < m$), the induction hypothesis shows $B := \partial_2 \cU_r$ is a combinatorial $2$-sphere. Set $t := e(r + 1) \in \cT \setminus \cU_r$ and $A := \{F \in \cF_3(t) : \exists s \in \cU_r,\; F \subseteq s\}$, so $A = B \cap \cF_3(t)$ and $B' := \partial_2 \cU_{r+1} = (B \setminus A) \cup (\cF_3(t) \setminus A)$ by Lemma~\ref{lem:bdry-update}. By shellability, for every $s \in \cU_r$ there exists $F \in A$ with $s \cap t \subseteq F$; in particular ($s = e(0)$), $1 \le |A| \le 4$:
+\begin{itemize}
+\item $|A| = 1$: Writing $A = \{\{a, b, c\}\}$ and $t = \{a, b, c, d\}$, we have $d \notin \Verts(B)$ (any $G \in B$ containing $d$ lies in some $s \in \cU_r$, forcing $d \in s \cap t \subseteq \{a, b, c\}$), so Proposition~\ref{prop:bistellar}(1) applies.
+\item $|A| = 2$: Writing $t = \{a, b, c, d\}$ and $A = \{\{a, b, c\}, \{a, b, d\}\}$, no $G \in B$ contains $\{c, d\}$ (else $\{c, d\} \subseteq s \cap t$ lies in $\{a, b, c\}$ or $\{a, b, d\}$), so Proposition~\ref{prop:bistellar}(2) applies.
+\item $|A| = 3$: Writing $t = \{a, b, c, d\}$ and $\cF_3(t) \setminus A = \{\{a, b, c\}\}$, we have $A \subseteq B$ and $\{a, b, c\} \notin B$, so Proposition~\ref{prop:bistellar}(3) applies.
+\item $|A| = 4$: Then $\cF_3(t) \subseteq B$, so $B = \cF_3(t) = A$ by Proposition~\ref{prop:bistellar}(4) and $\partial_2 \cU_{r+1} = \varnothing$. Since $r + 2 < m$, applying Lemma~\ref{lem:bdry-update} to $\cU_{r+1}$ and $t^* := e(r + 2)$ shows $(\partial_2 \cU_{r+1}) \cap \cF_3(t^*) = \varnothing$, contradicting shellability for $i = 0 < r + 2$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:comb}]
+Suppose $\cT$ has a shelling $e : \{0, \dots, m - 1\} \to \cT$. From $\partial_2 \cT \ne \varnothing$ we have $m \ge 1$, and $m \ne 1$ since $|\partial_2 \{s\}| = 4 > 1$ violates~(3); thus $m \ge 2$. Put $\cU := \cU_{m-2}$, $t := e(m - 1) \in \cT \setminus \cU$ (so $\cT = \cU \cup \{t\}$), $B := \partial_2 \cU$, and $A := \{F \in \cF_3(t) : \exists s \in \cU,\; F \subseteq s\}$. By Lemma~\ref{lem:prefix}, $B$ is a combinatorial $2$-sphere, and by Lemma~\ref{lem:bdry-update}, $A = B \cap \cF_3(t)$ and $\partial_2 \cT = (B \setminus A) \cup (\cF_3(t) \setminus A)$. Hence $\{F \in \partial_2 \cT : F \subseteq t\} = \cF_3(t) \setminus A$, so~(3) forces $4 - |A| \le 1$, i.e., $|A| \in \{3, 4\}$. If $|A| = 4$, Proposition~\ref{prop:bistellar}(4) gives $B = \cF_3(t) = A$ and $\partial_2 \cT = \varnothing$, contradicting~(2). Thus $|A| = 3$: write $t = \{a, b, c, d\}$ and $\cF_3(t) \setminus A = \{F\}$ with $F = \{a, b, c\} \in \partial_2 \cT$, so $A = \{\{a, b, d\}, \{a, c, d\}, \{b, c, d\}\} \subseteq B$. By~(4) applied to $d \in t \setminus F$, there exists $T \in \partial_2 \cT$ with $T \ne F$ and $d \in T$; then $T \in B \setminus A$, contradicting Proposition~\ref{prop:bistellar}(3) (only the three triangles of $A$ in $B$ contain~$d$).
+\end{proof}
+
+\section{Geometric Triangulation Criterion via Separation and Ray-Shooting}\label{sec:geom}
+
+Write $\langle \varphi, x \rangle := \sum_{i=0}^3 \varphi_i x_i$ for $\varphi, x \in \R^4$ (\leandecl{rdot}{2348}). Four points $v_0, v_1, v_2, v_3 \in H_1 = \{x \in \R^4 : \sum_{i=0}^3 x_i = 1\}$ are affinely independent over~$\R$ if and only if they are linearly independent in~$\R^4$ (\leandecl{affineIndependent\_iff\_linearIndependent}{2413}), in which case every $x \in \R^4$ expands uniquely as $x = \sum_{j=0}^3 c_j v_j$ with $\sum_{j=0}^3 c_j = \sum_{i=0}^3 x_i$ (\leandecl{affineBasis\_coords}{2429}).
+
+\begin{lemma}[One-sided linear separation; \leandecl{convexHull\_inter\_of\_sep}{2363}]\label{lem:sep}
+Let $s, t \subseteq \R^4$ be finite sets and $\varphi \in \R^4$ satisfy $\langle \varphi, x \rangle \le 0$ for all $x \in s$, $\langle \varphi, x \rangle < 0$ for all $x \in s \setminus t$, and $\langle \varphi, y \rangle \ge 0$ for all $y \in t$. Then $\conv(s) \cap \conv(t) = \conv(s \cap t)$.
+\end{lemma}
+
+\begin{proof}
+Clearly $\conv(s \cap t) \subseteq \conv(s) \cap \conv(t)$. Conversely, if $z = \sum_{x \in s} w_s(x) x = \sum_{y \in t} w_t(y) y \in \conv(s) \cap \conv(t)$ with nonnegative weights summing to~$1$, then $\sum_{x \in s} w_s(x)\langle \varphi, x \rangle = \langle \varphi, z \rangle = \sum_{y \in t} w_t(y)\langle \varphi, y \rangle \ge 0$ while each $w_s(x)\langle \varphi, x \rangle \le 0$, forcing $w_s(x)\langle \varphi, x \rangle = 0$ for all $x \in s$ and hence $w_s(x) = 0$ for all $x \in s \setminus t$. Thus $z \in \conv(s \cap t)$.
+\end{proof}
+
+\begin{lemma}[Opposite barycentric coordinate; \leandecl{opposite\_bary\_neg}{2484}]\label{lem:opp}
+Let $s = \{v_0, v_1, v_2, v_3\}$ and $t = \{v_0, v_1, v_2, u\}$ be distinct affinely independent $4$-element subsets of $H_1$ with $\conv(s) \cap \conv(t) = \conv(s \cap t)$. In the unique expansion $u = \sum_{j=0}^3 c_j v_j$, one has $c_3 < 0$.
+\end{lemma}
+
+\begin{proof}
+We have $c_3 \ne 0$ by linear independence of $(v_0, v_1, v_2, u)$. If $c_3 > 0$, put $M := \max(1, |c_0|, |c_1|, |c_2|)$ and $\delta := 1/(4M) \in (0, 1/4]$; then $\frac{1 - \delta}{3} + \delta c_k \ge 0$ for $k = 0, 1, 2$ and $\delta c_3 > 0$, so $p := \sum_{k=0}^2 \frac{1 - \delta}{3} v_k + \delta u = \sum_{k=0}^2 \bigl(\frac{1 - \delta}{3} + \delta c_k\bigr) v_k + (\delta c_3) v_3$ belongs to $\conv(s) \cap \conv(t) = \conv(\{v_0, v_1, v_2\})$, contradicting uniqueness of coordinates in $(v_0, v_1, v_2, v_3)$ since $\delta c_3 > 0$.
+\end{proof}
+
+\begin{corollary}[Pseudomanifold face-degree bounds]\label{cor:deg}
+Let $\cT$ be a finite family of affinely independent $4$-element subsets of $\Delta^3$ with $\conv(s) \cap \conv(t) = \conv(s \cap t)$ for all $s, t \in \cT$, and let $F = \{v_0, v_1, v_2\} \in \binom{\R^4}{3}$.
+\begin{enumerate}
+\item At most two facets of $\cT$ contain~$F$ (\leandecl{face\_deg\_le\_two}{2619}).
+\item If $x_r = 0$ for all $x \in F$ (for some $r \in \{0, 1, 2, 3\}$), then at most one facet of $\cT$ contains~$F$ (\leandecl{bdry\_face\_deg\_le\_one}{2707}).
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+(1) If three distinct facets $s_i = \{v_0, v_1, v_2, d_i\} \in \cT$ ($i = 1, 2, 3$) contain $F$, expanding $d_2 = \sum_{k=0}^2 c_k v_k + c_3 d_1$ and $d_3 = \sum_{k=0}^2 c'_k v_k + c'_3 d_1$ gives $c_3, c'_3 < 0$ by Lemma~\ref{lem:opp}; then $d_3 = \sum_{k=0}^2 (c'_k - \alpha c_k) v_k + \alpha d_2$ with $\alpha = c'_3/c_3 > 0$, contradicting Lemma~\ref{lem:opp} for $(s_2, s_3)$.
+
+(2) If distinct $s_1 = \{v_0, v_1, v_2, d_1\}$ and $s_2 = \{v_0, v_1, v_2, d_2\}$ in $\cT$ contain $F$, spanning $\R^4$ forces $(d_1)_r > 0$; expanding $d_2 = \sum_{k=0}^2 c_k v_k + c_3 d_1$ yields $(d_2)_r = c_3 (d_1)_r < 0$, contradicting $d_2 \in \Delta^3$.
+\end{proof}
+
+\begin{proposition}[Ray-shooting cover of $\Delta^3$; \leandecl{union\_convexHull\_eq\_stdSimplex}{2943}]\label{prop:cover}
+Let $\cT$ be a nonempty finite family of affinely independent $4$-element subsets of $\Delta^3$ such that $\conv(s) \cap \conv(t) = \conv(s \cap t)$ for all $s, t \in \cT$ and, for every $s \in \cT$ and every $F \in \cF_3(s)$ not contained in any $\{x_r = 0\}$ ($0 \le r \le 3$), there exists $s' \in \cT \setminus \{s\}$ with $F \subseteq s'$. Then $\bigcup_{s \in \cT} \conv(s) = \Delta^3$.
+\end{proposition}
+
+\begin{proof}
+Put $U := \bigcup_{s \in \cT} \conv(s) \subseteq \Delta^3$, which is closed as a finite union of compact simplices. Fix $s_0 \in \cT$; its centroid $q_0 := \frac{1}{4} \sum_{x \in s_0} x \in U$ satisfies $(q_0)_r > 0$ for all $r$ (by linear independence of $s_0$) and avoids $\conv(e)$ for every edge $e \in \cE := \bigcup_{s \in \cT} \binom{s}{2}$ (if $q_0 \in \conv(e) \subseteq \conv(s)$, then $q_0 \in \conv(s_0 \cap s)$ forces $s_0 \subseteq s$, hence $s = s_0$, and all four barycentric weights of $q_0$ in $s_0$ are $1/4 > 0$). For each $e = \{u, v\} \in \cE$, choose a nonzero $\psi_e \in (\R^4)^*$ vanishing on $\spn_\R\{u, v, q_0\}$; note that $H_0 \cap \ker \psi_e$ is a proper subspace of $H_0 := \{x \in \R^4 : \sum_{i=0}^3 x_i = 0\}$ (if $\langle \psi_e, y \rangle \ne 0$, then $y' = y - (\sum_i y_i) q_0 \in H_0$ has $\langle \psi_e, y' \rangle = \langle \psi_e, y \rangle \ne 0$).
+
+\emph{Step~1 (Generic interior rays).} Let $q \in \Delta^3$ satisfy $q_r > 0$ for all $r$ and suppose the segment $\gamma(t) := (1 - t) q_0 + t q$ ($t \in [0, 1]$) misses $\conv(e)$ for all $e \in \cE$. Then $T := \{t \in [0, 1] : \gamma(t) \in U\}$ is compact and contains~$0$, so it achieves $t_m = \sup T \in T$. Suppose $t_m < 1$ and put $p := \gamma(t_m) \in \conv(s)$ ($s \in \cT$), with $p_r > 0$ for all~$r$. Writing $p = \sum_{x \in s} w(x) x$ ($w \ge 0$, $\sum_x w(x) = 1$), the support $S_+ = \{x \in s : w(x) > 0\}$ has $|S_+| \in \{3, 4\}$ because $p \notin \conv(e)$ for $e \in \binom{s}{2}$. Whenever a facet $s_1 = \{v_0, v_1, v_2, v_3\} \in \cT$ gives $p = \sum_{j=0}^3 \bar{w}_j v_j$ with $\bar{w}_0, \bar{w}_1, \bar{w}_2 > 0$, $\bar{w}_3 \ge 0$, and $q - p = \sum_{j=0}^3 d_j v_j$ ($\sum_j d_j = 0$) satisfies $\bar{w}_3 > 0$ or $d_3 \ge 0$, we have $\gamma(t_m + \eta(1 - t_m)) = p + \eta(q - p) \in \conv(s_1) \subseteq U$ for small $\eta \in (0, 1]$, contradicting $t_m = \sup T$. This rules out $|S_+| = 4$ and, when $S_+ = \{x_0, x_1, x_2\}$ and $s = \{x_0, x_1, x_2, x_3\}$, also $d_3 \ge 0$. When $d_3 < 0$, the face $F = \{x_0, x_1, x_2\}$ lies in no $\{x_r = 0\}$ (since $p_r > 0$ for all~$r$), so by twinning there exists $s' = \{x_0, x_1, x_2, u\} \in \cT \setminus \{s\}$. Expanding $u = \sum_{j=0}^3 c_j x_j$ gives $c_3 < 0$ by Lemma~\ref{lem:opp}; setting $r_0 := d_3/c_3 > 0$ yields $q - p = \sum_{k=0}^2 (d_k - r_0 c_k) x_k + r_0 u$, giving the same contradiction on $s_1 = s'$. Hence $t_m = 1$ and $q \in U$.
+
+\emph{Step~2 (Density; \leandecl{exists\_outside\_hyperplanes}{2774}, \leandecl{approx\_generic\_stdSimplex}{2811}).} Since $\cE$ is finite and $\R$ is infinite, pick $\delta \in H_0$ with $\langle \psi_e, \delta \rangle \ne 0$ for all $e \in \cE$. Given $z \in \Delta^3$ and $\varepsilon > 0$, choose small $a \in (0, 1/2]$ so $p' = (1 - a) z + a q_0 \in \Delta^3$ has $p'_r > 0$ and $\|p' - z\| < \varepsilon/2$, then choose small $\tau \in \R$ avoiding the finite set $\{-\langle \psi_e, p' \rangle / \langle \psi_e, \delta \rangle : e \in \cE\}$ so $q = p' + \tau \delta \in \Delta^3$ has $q_r > 0$, $\|\tau \delta\| < \varepsilon/2$, and $\langle \psi_e, q \rangle \ne 0$ for all $e \in \cE$. Then $\gamma(t) = (1 - t) q_0 + t q$ never meets $\conv(e)$ (as $t > 0$ and $0 = \langle \psi_e, \gamma(t) \rangle = t\langle \psi_e, q \rangle$), so $q \in U$ by Step~1 and $\|q - z\| < \varepsilon$. Because $U$ is closed, $z \in U$.
+\end{proof}
+
+\section{The Explicit \texorpdfstring{$27$}{27}-Vertex, \texorpdfstring{$116$}{116}-Facet \texorpdfstring{$A_4$}{A\_4}-Invariant Triangulation}\label{sec:witness}
+
+\subsection{Vertices and chiral face-pinwheel structure}
+Define $27$ vertices $v_0, \dots, v_{26} \in \frac{1}{24}\Z^4 \cap \Delta^3$ (\leandecl{vpoint}{3667}) via their scaled integer vectors $\widehat{v}_u = 24 v_u \in \Z_{\ge 0}^4$ (\leandecl{icoord}{3637}), listed in Table~\ref{tab:verts} across five $A_4$-orbits: the $4$ corners $e_i$ ($0 \le i \le 3$), the $6$ edge midpoints $m_{ij} = \frac{1}{2}(e_i + e_j)$ ($0 \le i < j \le 3$), the $4$ face barycenters $f_\ell = \frac{1}{3}\sum_{i \ne \ell} e_i$ ($0 \le \ell \le 3$), the $12$-element free chiral pinwheel orbit $\{p_{ijk} : (i, j, k, \ell) \in A_4\}$ with $(\widehat{p}_{ijk})_i = 19$, $(\widehat{p}_{ijk})_j = 1$, $(\widehat{p}_{ijk})_k = 4$, $(\widehat{p}_{ijk})_\ell = 0$, and the interior barycenter $o = \frac{1}{4}(1, 1, 1, 1)$. Only $v_{26} = o$ lies in the interior of $\Delta^3$.
+
+\begin{table}[ht]
+\centering
+\caption{The $27$ vertices of $\cT$ in scaled coordinates $\widehat{v}_u = 24 v_u$.}\label{tab:verts}
+\small
+\begin{tabular}{@{}lcc>{\raggedright\arraybackslash}p{0.61\textwidth}@{}}
+\toprule
+Orbit & Size & Indices & Vertices and scaled coordinates $24 v_u$ \\
+\midrule
+Corners & $4$ & $0$--$3$ & $e_0=(24,0,0,0)$, $e_1=(0,24,0,0)$, $e_2=(0,0,24,0)$, $e_3=(0,0,0,24)$ \\
+Midpoints & $6$ & $4$--$9$ & $m_{01}=(12,12,0,0)$, $m_{02}=(12,0,12,0)$, $m_{03}=(12,0,0,12)$, $m_{12}=(0,12,12,0)$, $m_{13}=(0,12,0,12)$, $m_{23}=(0,0,12,12)$ \\
+Face centers & $4$ & $10$--$13$ & $f_0=(0,8,8,8)$, $f_1=(8,0,8,8)$, $f_2=(8,8,0,8)$, $f_3=(8,8,8,0)$ \\
+Pinwheel & $12$ & $14$--$25$ & $p_{012}=(19,1,4,0)$, $p_{023}=(19,0,1,4)$, $p_{031}=(19,4,0,1)$, $p_{103}=(1,19,0,4)$, $p_{120}=(4,19,1,0)$, $p_{132}=(0,19,4,1)$, $p_{201}=(1,4,19,0)$, $p_{213}=(0,1,19,4)$, $p_{230}=(4,0,19,1)$, $p_{302}=(1,0,4,19)$, $p_{310}=(4,1,0,19)$, $p_{321}=(0,4,1,19)$ \\
+Barycenter & $1$ & $26$ & $o=(6,6,6,6)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On each coordinate facet $F_\ell = \{x \in \Delta^3 : x_\ell = 0\}$---say $F_3 = \conv(e_0, e_1, e_2)$---the $10$ incident vertices form a $C_3$-symmetric pinwheel of $12$ triangles: $3$ inner triangles $\{p_{012}, p_{201}, f_3\}$ (and cyclic images), $3$ mid-edge triangles $\{p_{012}, p_{201}, m_{02}\}$, and $6$ corner slivers $\{e_0, p_{012}, m_{02}\}$, $\{e_0, p_{012}, m_{01}\}$. Over all four faces, $\partial \cT$ has $f$-vector $(26, 72, 48)$ ($\chi = 2$); the midpoints $m_{ij}$ decouple corner slivers at $e_i$ and $e_j$ so each can tilt diagonally across to an adjacent face.
+
+\subsection{The eleven \texorpdfstring{$A_4$}{A\_4}-orbits of facets}
+Define $\cT := \{g \cdot s_r : 0 \le r \le 10,\; g \in A_4\}$ (\leandecl{baseTet}{3803}, \leandecl{geomTet}{3820}, \leandecl{symFacets}{3826}) from the eleven base tetrahedra of Table~\ref{tab:orbits}, forming three concentric layers:
+\begin{itemize}
+\item \emph{Layer~I ($O_0$--$O_3$, $48$ facets):} Tilted boundary layer. Every boundary triangle cones to a pinwheel vertex strictly inside an adjacent face ($p_{321}, p_{132} \in F_0$ for the $F_2$-slivers $O_0, O_1$; $p_{031} \in F_2$ with minimal height $x_3 = 1/24$ for the $F_3$-triangles $O_2, O_3$, exploiting $1 < 4$). Each facet has one boundary face and opposite apex in $\partial \Delta^3$.
+\item \emph{Layer~II ($O_4$--$O_7$, $40$ facets):} Interior chiral collar with all vertices on $\partial \Delta^3$ and zero boundary faces ($O_4$--$O_6$ bridge the tilted roofs of Layer~I; $O_7$, stabilized by $\langle (1\,2\,3) \rangle$, caps each corner $e_i$ behind $\{p_{031}, p_{012}, p_{023}\}$).
+\item \emph{Layer~III ($O_8$--$O_{10}$, $28$ facets):} Central cone from $o$ over the star-visible $16$-vertex, $28$-triangle inner sphere formed by the orbits of $\{p_{031}, p_{012}, p_{023}\}$, $\{p_{031}, f_3, p_{230}\}$, and $\{p_{031}, p_{012}, p_{230}\}$, with zero boundary faces.
+\end{itemize}
+
+\begin{table}[ht]
+\centering
+\caption{The eleven $A_4$-orbit representatives $s_r$ of $\cT$ ($\sum_{s \in \cT} |\det(24 s)| = 24^4$).}\label{tab:orbits}
+\small
+\begin{tabular}{@{}ccclrrl@{}}
+\toprule
+Orbit & Size & Indices & Base tetrahedron $s_r$ & $|\det(24 s_r)|$ & Orbit sum & Boundary \& apex \\
+\midrule
+$O_0$ & $12$ & $(0,16,6,25)$ & $\{e_0, p_{031}, m_{03}, p_{321}\}$ & $1{,}152$ & $13{,}824$ & $F_2$; $p_{321} \in F_0$ \\
+$O_1$ & $12$ & $(0,16,4,19)$ & $\{e_0, p_{031}, m_{01}, p_{132}\}$ & $1{,}152$ & $13{,}824$ & $F_2$; $p_{132} \in F_0$ \\
+$O_2$ & $12$ & $(14,20,5,16)$ & $\{p_{012}, p_{201}, m_{02}, p_{031}\}$ & $936$ & $11{,}232$ & $F_3$; $p_{031} \in F_2$ \\
+$O_3$ & $12$ & $(14,20,13,16)$ & $\{p_{012}, p_{201}, f_3, p_{031}\}$ & $2{,}232$ & $26{,}784$ & $F_3$; $p_{031} \in F_2$ \\
+$O_4$ & $12$ & $(0,16,14,19)$ & $\{e_0, p_{031}, p_{012}, p_{132}\}$ & $1{,}344$ & $16{,}128$ & none \\
+$O_5$ & $12$ & $(16,14,13,19)$ & $\{p_{031}, p_{012}, f_3, p_{132}\}$ & $768$ & $9{,}216$ & none \\
+$O_6$ & $12$ & $(16,14,5,22)$ & $\{p_{031}, p_{012}, m_{02}, p_{230}\}$ & $312$ & $3{,}744$ & none \\
+$O_7$ & $4$ & $(0,16,14,15)$ & $\{e_0, p_{031}, p_{012}, p_{023}\}$ & $1{,}560$ & $6{,}240$ & none \\
+$O_8$ & $4$ & $(16,14,15,26)$ & $\{p_{031}, p_{012}, p_{023}, o\}$ & $4{,}056$ & $16{,}224$ & none \\
+$O_9$ & $12$ & $(16,13,22,26)$ & $\{p_{031}, f_3, p_{230}, o\}$ & $14{,}448$ & $173{,}376$ & none \\
+$O_{10}$ & $12$ & $(16,14,22,26)$ & $\{p_{031}, p_{012}, p_{230}, o\}$ & $3{,}432$ & $41{,}184$ & none \\
+\midrule
+Total & $116$ & --- & $9 \cdot 12 + 2 \cdot 4 = 116$ & $\min 312$ & $331{,}776$ & $48$ bdry, $68$ int \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Globally, $f(\cT) = (27, 166, 256, 116)$ with $\chi(\cT) = 27 - 166 + 256 - 116 = 1$, comprising $72$ boundary and $94$ interior edges, and $48$ degree-$1$ boundary triangles plus $208$ degree-$2$ interior triangles ($48 + 2 \cdot 208 = 464 = 4 \cdot 116$).
+
+\subsection{Proof of Theorem~\ref{thm:strong} and Corollary~\ref{cor:mo19944}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:strong} and Corollary~\ref{cor:mo19944}]
+Let $\cT = \{g \cdot s_r : 0 \le r \le 10,\; g \in A_4\}$, with $A_4$ enumerated explicitly by \leandecl{a4Perm}{3514} (\leandecl{sign\_a4Perm}{3520}, \leandecl{mem\_range\_a4Perm}{3539}).
+\begin{enumerate}
+\item \emph{Simplex membership, distinctness, and $A_4$-invariance.} All $27$ vectors $\widehat{v}_u$ of Table~\ref{tab:verts} lie in $\Z_{\ge 0}^4$, sum to~$24$, and are pairwise distinct, so $v_u \in \Delta^3$ (\leandecl{vpoint\_mem\_stdSimplex}{3755}) and $u \mapsto v_u$ is injective (\leandecl{vpoint\_injective}{3775}). Each vertex block is $A_4$-stable (\leandecl{actV}{3671}, \leandecl{vpoint\_actV}{3789}), hence $h \cdot (g \cdot s_r) = (hg) \cdot s_r \in \cT$ for all $h \in A_4$ (\leandecl{symFacets\_a4\_invariant}{3848}), proving~(2).
+\item \emph{Cardinalities.} The subgroup $\langle (1\,2\,3) \rangle \le A_4$ stabilizes $s_7$ and $s_8$, giving $|O_7| = |O_8| = 4$ across the coset representatives $\{\id, (0\,1)(2\,3), (0\,2)(1\,3), (0\,3)(1\,2)\}$; all other $s_r$ have trivial stabilizer ($|O_r| = 12$), and all $11$ orbits are pairwise disjoint, so $|\cT| = 9 \cdot 12 + 2 \cdot 4 = 116$ (\leandecl{card\_check\_ok}{4787}, \leandecl{symFacets\_card}{4804}). Every vertex orbit appears in $\cT$ ($e_0 \in s_0$, $m_{01} \in s_1$, $f_3 \in s_3$, $p_{012} \in s_2$, $o \in s_8$), so $|\bigcup_{s \in \cT} s| = 27$ (\leandecl{symFacets\_verts\_card}{4887}), proving~(1).
+\item \emph{Nondegeneracy.} Each $4 \times 4$ matrix $24 s_r$ has $|\det(24 s_r)| \ge 312 > 0$ (Table~\ref{tab:orbits}), so the rows of $s_r$ are linearly independent (\leandecl{baseTet\_li}{3857}); by $A_4$-linearity, every $s \in \cT$ has $|s| = 4$ and is affinely independent over~$\R$ (\leandecl{symFacets\_nondeg}{3882}).
+\item \emph{Face-to-face intersection.} By $A_4$-equivariance and symmetry, checking $\conv(s) \cap \conv(t) = \conv(s \cap t)$ across all $\binom{116}{2} = 6{,}670$ pairs reduces to the $66 \cdot 12 = 792$ triples $(r_1, r_2, g)$ with $0 \le r_1 \le r_2 \le 10$ and $g \in A_4$. For every triple with $s_{r_1} \ne g \cdot s_{r_2}$, an explicit integer covector $\varphi \in \Z^4$ from a $159$-element table with $\max_i |\varphi_i| = 1{,}019$ (\leandecl{sepPool}{3912}, \leandecl{sepLookup}{4075}) satisfies the one-sided integer dot-product signs on $(s_{r_1}, g \cdot s_{r_2})$ or $(g \cdot s_{r_2}, s_{r_1})$ (\leandecl{checkSepOrb\_all}{4311}, \leandecl{intSepOk\_sound}{4320}), yielding $\conv(s) \cap \conv(t) = \conv(s \cap t)$ via Lemma~\ref{lem:sep} (\leandecl{symFacets\_inter}{4426}).
+\item \emph{Interior face twinning and covering.} Write $F_{r, d}$ for $s_r$ minus its $d$-th listed vertex ($0 \le d \le 3$). The four faces $F_{0,3}, F_{1,3} \subset F_2$ and $F_{2,3}, F_{3,3} \subset F_3$ vanish in one coordinate (\leandecl{isBdrySlot}{4451}); the other $40$ faces pair with distinct twin facets $g' \cdot s_{r'} \ne s_r$ (\leandecl{twinLookup}{4438}, \leandecl{twin\_check\_ok}{4459}):
+\begin{itemize}
+\item Layer~I: $F_{0,0..2}$ with $(0\,3\,2) s_2$, $(1\,3\,2) s_1$, $(1\,3\,2) s_4$; $F_{1,0..2}$ with $(0\,1\,2) s_6$, $(1\,2\,3) s_0$, $s_4$; $F_{2,0..2}$ with $(0\,2\,3) s_0$, $s_6$, $s_3$; $F_{3,0..2}$ with $(0\,2\,1) s_5$, $s_5$, $s_2$.
+\item Layer~II: $F_{4,0..3}$ with $s_5$, $(1\,2\,3) s_0$, $s_1$, $s_7$; $F_{5,0..3}$ with $(0\,1\,2) s_3$, $(0\,1\,2) s_9$, $s_4$, $s_3$; $F_{6,0..3}$ with $(0\,2)(1\,3) s_6$, $(0\,2\,1) s_1$, $s_{10}$, $s_2$; $F_{7,0..3}$ with $s_8$, $(1\,2\,3) s_4$, $(1\,3\,2) s_4$, $s_4$.
+\item Layer~III: $F_{8,0..3}$ with $(1\,2\,3) s_{10}$, $(1\,3\,2) s_{10}$, $s_{10}$, $s_7$; $F_{9,0..3}$ with $(0\,2\,1) s_9$, $s_{10}$, $(0\,1\,2) s_9$, $(0\,2\,1) s_5$; $F_{10,0..3}$ with $(0\,2)(1\,3) s_{10}$, $s_9$, $s_8$, $s_6$.
+\end{itemize}
+By $A_4$-transport (\leandecl{symFacets\_twin}{4577}) and Proposition~\ref{prop:cover}, $\cT$ is a geometric triangulation of $\Delta^3$ (\leandecl{symFacets\_isTriangulation}{4602}; Table~\ref{tab:orbits} also confirms $\sum_{s \in \cT} \vol(s) = \vol(\Delta^3)$).
+\item \emph{No free facet and non-shellability.} By Corollary~\ref{cor:deg} and step~5, every triangle lies in at most two facets of $\cT$, and $\partial_2 \cT = \{g \cdot F_{r, 3} : 0 \le r \le 3,\; g \in A_4\}$ (\leandecl{mem\_mod2Boundary\_of\_geomTet}{4608}). Thus $F_{0,3} \in \partial_2 \cT$ is nonempty, and each $g \cdot s_r$ contains one face of $\partial_2 \cT$ for $r \le 3$ and none for $r \ge 4$ (\leandecl{symFacets\_bdry\_le\_one}{4663}). For $r \in \{0, 1, 2, 3\}$, the opposite apex $p \in g \cdot s_r \setminus g \cdot F_{r, 3}$ is $g \cdot p_{321}$ ($r = 0$), $g \cdot p_{132}$ ($r = 1$), or $g \cdot p_{031}$ ($r = 2, 3$); setting $(h_0, h_1, h_2, h_3) = ((0\,3\,2), (0\,1\,2), \id, \id)$ in $A_4$, the boundary face $T = (g h_r) \cdot F_{0, 3} \in \partial_2 \cT$ contains $p$ and is distinct from $g \cdot F_{r, 3}$ (\leandecl{apex\_witness\_ok}{4686}, \leandecl{symFacets\_apex\_on\_bdry}{4698}). This proves~(3), and Theorem~\ref{thm:comb} gives $\neg\,\mathrm{IsShellable}(\cT)$ (\leandecl{symFacets\_not\_isShellable}{4770}), proving~(4) and Corollary~\ref{cor:mo19944}. \qedhere
+\end{enumerate}
+\end{proof}
+
+\section{Remarks, Open Questions, and Lean~4 Verification}\label{sec:remarks}
+
+\begin{remark}[Open chiral family and enantiomorph]\label{rem:family}
+Varying the pinwheel vertex $(a, b, c, 0)/D$ (with $a + b + c = D$ and $0 < b < c < a$) in the same $11$-orbit combinatorial template preserves fixed nonzero signs for all $11$ orbit determinants and all $6{,}670$ face-to-face intersections on an open domain: at $D = 24$, all four triples $(20, 1, 3)$, $(19, 1, 4)$, $(18, 1, 5)$, and $(17, 2, 5)$ work, with $(19, 1, 4)$ uniquely maximizing $\min_r |\det(24 s_r)| = 312$ while $24 = \lcm(1, 2, 3, 4)$ clears every vertex denominator; smaller denominators such as $(10, 1, 3)/14$, $(11, 1, 3)/15$, and $(12, 1, 3)/16$ also work. Applying any odd permutation in $\fS_4 \setminus A_4$ produces the enantiomorphic partner triangulation (exchanging $b$ and~$c$).
+\end{remark}
+
+\begin{remark}[Open problems: achiral $T_d \cong \fS_4$ symmetry and minimality]\label{rem:open}
+Because $\cT$ relies on chirality ($b < c$), it is invariant under $T_{12} \cong A_4$ but not under the full $24$-element achiral tetrahedral group $T_d \cong \fS_4$; whether $\Delta^3$ admits a $T_d$-invariant unshellable geometric triangulation remains open. Likewise, determining the minimum vertex count ($\le 27$, including whether an all-boundary-vertex $A_4$-invariant triangulation exists without~$o$) and minimum facet count ($\le 116$) is open. Note also that by Theorem~\ref{thm:strong}(3) not even a single reverse-shelling deletion is possible from $\cT$ (cf.\ Ziegler~\cite{Ziegler1998}).
+\end{remark}
+
+\subsection{Formal verification in Lean~4}
+Every definition, lemma, and theorem in Sections~\ref{sec:intro}--\ref{sec:witness} is formalized in the Lean~4 module \texttt{Mathoverflow19944.lean} ($4{,}973$~lines, in namespace \texttt{Mathoverflow19944}) and mechanically checked against \texttt{Challenge.lean} by \texttt{comparator} across all three exported theorems, using $18$ fine-grained Mathlib imports, zero \texttt{sorry}, zero reflection tactics (\texttt{decide} or \texttt{native\_decide}; all finite $\Z$-sign checks reduce by structural recursion and kernel \texttt{rfl}), and only the standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. Table~\ref{tab:lean} summarizes the file layout.
+
+\begin{table}[ht]
+\centering
+\caption{Structure of \texttt{Mathoverflow19944.lean} ($4{,}973$~lines).}\label{tab:lean}
+\small
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.68\textwidth}@{}}
+\toprule
+Section & Lines & Key formalized declarations \\
+\midrule
+Spec & 68--99 & \texttt{Point}, \texttt{Tetrahedron}, \texttt{IsTriangulation}, \texttt{IsShellable}, \texttt{faces3}, \texttt{mod2Boundary} \\
+\S1 & 100--2343 & \texttt{IsLinkCycle}, \texttt{IsLinkCycle.subdivide}, \texttt{IsLinkCycle.smooth}, \texttt{vlink}, \texttt{IsTriSphere}, \texttt{IsTriSphere.step\_one}, \texttt{IsTriSphere.step\_two}, \texttt{IsTriSphere.step\_three}, \texttt{mod2Boundary\_insert}, \texttt{isTriSphere\_shellPrefix}, \texttt{not\_isShellable\_of\_no\_free\_facet} \\
+\S2 & 2344--3490 & \texttt{convexHull\_inter\_of\_sep}, \texttt{opposite\_bary\_neg}, \texttt{face\_deg\_le\_two}, \texttt{bdry\_face\_deg\_le\_one}, \texttt{approx\_generic\_stdSimplex}, \texttt{union\_convexHull\_eq\_stdSimplex} \\
+\S3 & 3491--4915 & \texttt{a4Perm}, \texttt{icoord}, \texttt{vpoint}, \texttt{baseTet}, \texttt{symFacets}, \texttt{sepPool}, \texttt{checkSepOrb\_all}, \texttt{twin\_check\_ok}, \texttt{symFacets\_isTriangulation}, \texttt{apex\_witness\_ok}, \texttt{symFacets\_not\_isShellable}, \texttt{symFacets\_card}, \texttt{symFacets\_verts\_card} \\
+\S4 & 4916--4973 & \texttt{mathoverflow\_19944\_strong}, \texttt{mathoverflow\_19944} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{BenedettiZiegler2011}
+B.~Benedetti and G.~M.~Ziegler, \emph{On locally constructible spheres and balls}, Acta Math.\ \textbf{206} (2011), no.~2, 205--243.
+
+\bibitem{Bing1964}
+R.~H.~Bing, \emph{Some aspects of the topology of $3$-manifolds related to the Poincar\'e conjecture}, in \emph{Lectures on Modern Mathematics}, vol.~II (T.~L.~Saaty, ed.), John Wiley \& Sons, New York, 1964, pp.~93--128.
+
+\bibitem{BruggesserMani1971}
+H.~Bruggesser and P.~Mani, \emph{Shellable decompositions of cells and spheres}, Math.\ Scand.\ \textbf{29} (1971), 197--205.
+
+\bibitem{DeLoeraRambauSantos2010}
+J.~A.~De~Loera, J.~Rambau, and F.~Santos, \emph{Triangulations: Structures for Algorithms and Applications}, Algorithms and Computation in Mathematics, vol.~25, Springer-Verlag, Berlin, 2010.
+
+\bibitem{Du2010}
+X.M.~Du, \emph{Is there any symmetric unshellable triangulation of a tetrahedron?}, MathOverflow Question~19944, March~31, 2010 (revised April~1, 2010), \url{https://mathoverflow.net/questions/19944} (with comment by J.~Malkevitch).
+
+\bibitem{HachimoriZiegler2000}
+M.~Hachimori and G.~M.~Ziegler, \emph{Decompositions of balls and spheres with knots consisting of few edges}, Math.\ Z.\ \textbf{235} (2000), no.~1, 159--171.
+
+\bibitem{Lickorish1991}
+W.~B.~R.~Lickorish, \emph{Unshellable triangulations of spheres}, European J.\ Combin.\ \textbf{12} (1991), no.~6, 527--530.
+
+\bibitem{Lutz2004EGM}
+F.~H.~Lutz, \emph{A vertex-minimal non-shellable simplicial $3$-ball with $9$ vertices and $18$ facets}, Electronic Geometry Models, no.~2003.05.004 (2004).
+
+\bibitem{Lutz2004SIAM}
+F.~H.~Lutz, \emph{Small examples of non-constructible simplicial balls and spheres}, SIAM J.\ Discrete Math.\ \textbf{18} (2004), no.~1, 103--109.
+
+\bibitem{Rudin1958}
+M.~E.~Rudin, \emph{An unshellable triangulation of a tetrahedron}, Bull.\ Amer.\ Math.\ Soc.\ \textbf{64} (1958), no.~3, 90--91.
+
+\bibitem{Sanderson1957}
+D.~E.~Sanderson, \emph{Isotopy in $3$-manifolds.\ I.\ Isotopic deformations of $2$-cells and $3$-cells}, Proc.\ Amer.\ Math.\ Soc.\ \textbf{8} (1957), no.~5, 912--922.
+
+\bibitem{Ziegler1995}
+G.~M.~Ziegler, \emph{Lectures on Polytopes}, Graduate Texts in Mathematics, vol.~152, Springer-Verlag, New York, 1995.
+
+\bibitem{Ziegler1998}
+G.~M.~Ziegler, \emph{Shelling polyhedral $3$-balls and $4$-polytopes}, Discrete Comput.\ Geom.\ \textbf{19} (1998), no.~2, 159--174.
+
+\end{thebibliography}
+
+\end{document}
